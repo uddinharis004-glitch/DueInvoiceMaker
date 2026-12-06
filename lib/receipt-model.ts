@@ -62,7 +62,7 @@ export function buildReceiptModel(invoice: ReceiptInvoice) {
       street: text(address.street),
       cityLine: cityLine(address),
       phone: text(address.phone) || text(company.phone),
-      logoData: typeof company.logo_data === "string" ? company.logo_data : "",
+      brandLogoPath: "/metro-authorized-dealer.jpg",
     },
     invoice: {
       number: text(invoice.invoice_number),

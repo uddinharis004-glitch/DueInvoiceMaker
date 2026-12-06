@@ -29,20 +29,17 @@ function discountMoney(value: unknown) {
   return `(${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })})`;
 }
 
-function addLogo(doc: PDFKit.PDFDocument, logoData: unknown, x: number, y: number, width: number, height: number) {
-  if (typeof logoData === "string" && logoData.startsWith("data:image/")) {
-    try {
-      const encoded = logoData.split(",", 2)[1];
-      if (encoded) {
-        doc.image(Buffer.from(encoded, "base64"), x, y, { fit: [width, height], align: "center", valign: "center" });
-        return true;
-      }
-    } catch (error) {
-      console.warn("Uploaded receipt logo could not be rendered in the PDF", error);
-    }
-  }
+function addReceiptBrandLogo(
+  doc: PDFKit.PDFDocument,
+  brandLogoPath: string,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+) {
   try {
-    doc.image(readFileSync(path.join(process.cwd(), "public", "metro-authorized-dealer.jpg")), x, y, {
+    const assetPath = brandLogoPath.replace(/^\//, "");
+    doc.image(readFileSync(path.join(process.cwd(), "public", assetPath)), x, y, {
       fit: [width, height],
       align: "center",
       valign: "center",
@@ -166,7 +163,7 @@ export async function renderInvoicePdf(invoice: any) {
     doc.text(line, 6, 24 + index * 14, { width: 190, lineBreak: false });
   });
 
-  const hasLogo = addLogo(doc, receipt.store.logoData, 205, 4, 190, 55);
+  const hasLogo = addReceiptBrandLogo(doc, receipt.store.brandLogoPath, 205, 4, 190, 55);
   if (!hasLogo) {
     doc.fillColor(INK).font("Helvetica-Bold").fontSize(20).text(receipt.store.companyName, 195, 18, { width: 210, align: "center" });
   }

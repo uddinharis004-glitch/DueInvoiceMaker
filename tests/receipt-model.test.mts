@@ -87,3 +87,16 @@ test("keeps a database date on its calendar day across time zones", () => {
 
   assert.equal(receipt.invoice.date, "12/04/2026");
 });
+
+test("always uses the complete authorized-dealer brand on receipts", () => {
+  const receipt = buildReceiptModel({
+    company_snapshot: {
+      name: "Metro by T-Mobile",
+      logo_data: "data:image/png;base64,uploaded-logo-without-dealer-text",
+    },
+    items: [],
+  });
+
+  assert.equal(receipt.store.brandLogoPath, "/metro-authorized-dealer.jpg");
+  assert.equal("logoData" in receipt.store, false);
+});

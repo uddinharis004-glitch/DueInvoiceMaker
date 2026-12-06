@@ -51,7 +51,7 @@ export default function InvoicePreview(props:any){
         {receipt.store.phone&&<span>{receipt.store.phone}</span>}
       </div>
       <div className="receipt-brand">
-        <img className="receipt-logo" src={receipt.store.logoData||"/metro-authorized-dealer.jpg"} alt="Metro Authorized Dealer"/>
+        <img className="receipt-logo" src={receipt.store.brandLogoPath} alt="Metro by T-Mobile Authorized Dealer"/>
       </div>
     </header>
 
