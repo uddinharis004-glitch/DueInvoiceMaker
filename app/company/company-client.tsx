@@ -180,7 +180,7 @@ export default function CompanyClient() {
             </select>
           </label>
           <button type="submit" className="btn btn-primary" disabled={busy}>Add address</button>
-          <div className="table-wrap"><table className="table responsive-table"><thead><tr><th>Name</th><th>Address</th><th>Default</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>
+          <div className="table-wrap company-records" role="region" aria-label="Saved business addresses" tabIndex={0}><table className="table responsive-table"><thead><tr><th>Name</th><th>Address</th><th>Default</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>
             {addresses.map(a=><tr key={a.id}><td data-label="Name">{a.name}</td><td data-label="Address">{a.street}<br/>{a.city}, {a.state} {a.zip}</td><td data-label="Default">{a.is_default ? <span className="badge badge-success badge-soft badge-sm">Yes</span>:"—"}</td><td data-label=""><button type="button" className="btn btn-error btn-soft btn-sm" onClick={()=>setPendingDelete({kind:"address",id:a.id,label:a.name})}>Delete</button></td></tr>)}
           </tbody></table></div>
         </form>
@@ -194,7 +194,7 @@ export default function CompanyClient() {
             <label>Label<input className="input" value={taxForm.label} onChange={e=>setTaxForm({...taxForm,label:e.target.value})} placeholder="Local sales tax" /></label>
           </div>
           <button type="submit" className="btn btn-primary" disabled={busy}>Save ZIP rate</button>
-          <div className="table-wrap"><table className="table responsive-table"><thead><tr><th>ZIP</th><th>Rate</th><th>Label</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>
+          <div className="table-wrap company-records" role="region" aria-label="Saved ZIP tax rates" tabIndex={0}><table className="table responsive-table"><thead><tr><th>ZIP</th><th>Rate</th><th>Label</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>
             {taxRates.map((t:any)=><tr key={t.id}><td data-label="ZIP">{t.zip}</td><td data-label="Rate">{t.rate}%</td><td data-label="Label">{t.label}</td><td data-label=""><button type="button" className="btn btn-error btn-soft btn-sm" onClick={()=>setPendingDelete({kind:"tax",id:t.id,label:`ZIP ${t.zip}`})}>Delete</button></td></tr>)}
           </tbody></table></div>
         </form>

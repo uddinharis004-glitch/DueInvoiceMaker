@@ -157,7 +157,7 @@ export async function renderInvoicePdf(invoice: any) {
     doc.on("error", reject);
   });
 
-  doc.fillColor(INK).font("Helvetica-Bold").fontSize(10).text(receipt.store.name, 6, 7, { width: 185, lineBreak: false });
+  doc.fillColor(INK).font("Helvetica-Bold").fontSize(12).text(receipt.store.name, 6, 7, { width: 185, lineBreak: false });
   doc.font("Helvetica").fontSize(8.8);
   [receipt.store.street, receipt.store.cityLine, receipt.store.phone].filter(Boolean).forEach((line, index) => {
     doc.text(line, 6, 24 + index * 14, { width: 190, lineBreak: false });
@@ -178,6 +178,10 @@ export async function renderInvoicePdf(invoice: any) {
   doc.font("Helvetica").fontSize(16).text(`*${receipt.invoice.number}*`, 383, 77, { width: 110, align: "center", lineBreak: false });
   doc.font("Helvetica-Bold").fontSize(8).text("Date:", 205, 108, { width: 35, align: "right", lineBreak: false });
   doc.font("Helvetica").text(receipt.invoice.date, 244, 108, { width: 75, lineBreak: false });
+  if (receipt.invoice.employeeId) {
+    doc.font("Helvetica-Bold").text("Emp ID:", 205, 122, { width: 35, align: "right", lineBreak: false });
+    doc.font("Helvetica").text(receipt.invoice.employeeId, 244, 122, { width: 75, lineBreak: false });
+  }
   doc.font("Helvetica-Bold").text("Invoice:", 350, 108, { width: 48, align: "right", lineBreak: false });
   doc.font("Helvetica").text(receipt.invoice.number, 402, 108, { width: 70, lineBreak: false });
 

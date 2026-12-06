@@ -12,6 +12,7 @@ export default function InvoicePreview(props:any){
     customer,
     invoiceNumber,
     invoiceDate,
+    employeeId,
     terms,
     lines,
     subtotal,
@@ -26,6 +27,7 @@ export default function InvoicePreview(props:any){
   const receipt=buildReceiptModel({
     invoice_number:invoiceNumber,
     invoice_date:invoiceDate,
+    employee_id:employeeId,
     company_snapshot:company??{},
     address_snapshot:address??{},
     customer_snapshot:customer??{},
@@ -65,7 +67,13 @@ export default function InvoicePreview(props:any){
       </div>
       <div className="receipt-meta">
         <div className="receipt-number">*{receipt.invoice.number}*</div>
-        <div className="receipt-meta-row"><strong>Date:</strong><span>{receipt.invoice.date}</span><strong>Invoice:</strong><span>{receipt.invoice.number}</span></div>
+        <div className="receipt-meta-details">
+          <div className="receipt-meta-stack">
+            <div><strong>Date:</strong><span>{receipt.invoice.date}</span></div>
+            {receipt.invoice.employeeId&&<div><strong>Emp ID:</strong><span>{receipt.invoice.employeeId}</span></div>}
+          </div>
+          <div className="receipt-meta-line"><strong>Invoice:</strong><span>{receipt.invoice.number}</span></div>
+        </div>
       </div>
     </section>
 

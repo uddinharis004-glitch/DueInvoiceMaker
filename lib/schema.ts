@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS tax_rates (
 
 CREATE TABLE IF NOT EXISTS invoices (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(), invoice_number TEXT NOT NULL UNIQUE,
-  invoice_date DATE NOT NULL, due_date DATE, terms TEXT NOT NULL DEFAULT '',
+  invoice_date DATE NOT NULL, due_date DATE, employee_id TEXT NOT NULL DEFAULT '', terms TEXT NOT NULL DEFAULT '',
   customer_snapshot JSONB NOT NULL, company_snapshot JSONB NOT NULL,
   address_snapshot JSONB NOT NULL, items JSONB NOT NULL,
   subtotal NUMERIC(14,2) NOT NULL DEFAULT 0, discount NUMERIC(14,2) NOT NULL DEFAULT 0,
@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS invoices (
 
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS cash_paid NUMERIC(14,2) NOT NULL DEFAULT 0;
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS card_paid NUMERIC(14,2) NOT NULL DEFAULT 0;
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS employee_id TEXT NOT NULL DEFAULT '';
 
 CREATE INDEX IF NOT EXISTS invoices_created_at_idx ON invoices(created_at DESC);
 CREATE INDEX IF NOT EXISTS invoices_status_idx ON invoices(payment_status);

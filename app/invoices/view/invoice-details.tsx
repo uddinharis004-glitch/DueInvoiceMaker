@@ -82,6 +82,7 @@ export default function InvoiceDetails({ id, created = false }: { id: string; cr
         invoiceNumber={invoice.invoice_number}
         invoiceDate={invoice.invoice_date}
         dueDate={invoice.due_date}
+        employeeId={invoice.employee_id}
         terms={invoice.terms}
         lines={invoice.items}
         subtotal={Number(invoice.subtotal)}

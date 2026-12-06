@@ -72,6 +72,7 @@ CREATE TABLE IF NOT EXISTS invoices (
   invoice_number TEXT NOT NULL UNIQUE,
   invoice_date DATE NOT NULL,
   due_date DATE,
+  employee_id TEXT NOT NULL DEFAULT '',
   terms TEXT NOT NULL DEFAULT '',
   customer_snapshot JSONB NOT NULL,
   company_snapshot JSONB NOT NULL,
@@ -99,6 +100,7 @@ CREATE TABLE IF NOT EXISTS invoices (
 
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS cash_paid NUMERIC(14,2) NOT NULL DEFAULT 0;
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS card_paid NUMERIC(14,2) NOT NULL DEFAULT 0;
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS employee_id TEXT NOT NULL DEFAULT '';
 
 CREATE INDEX IF NOT EXISTS invoices_created_at_idx ON invoices(created_at DESC);
 CREATE INDEX IF NOT EXISTS invoices_status_idx ON invoices(payment_status);

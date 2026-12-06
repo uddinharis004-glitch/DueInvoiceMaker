@@ -19,6 +19,7 @@ export default async function PrintPage({searchParams}:{searchParams:Promise<{id
       invoiceNumber={invoice.invoice_number}
       invoiceDate={invoice.invoice_date}
       dueDate={invoice.due_date}
+      employeeId={invoice.employee_id}
       terms={invoice.terms}
       lines={invoice.items}
       subtotal={Number(invoice.subtotal)}

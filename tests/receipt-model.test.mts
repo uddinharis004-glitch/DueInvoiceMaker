@@ -88,6 +88,17 @@ test("keeps a database date on its calendar day across time zones", () => {
   assert.equal(receipt.invoice.date, "12/04/2026");
 });
 
+test("includes an optional employee ID in receipt metadata", () => {
+  const receipt = buildReceiptModel({
+    invoice_number: "92443",
+    invoice_date: "2026-12-04",
+    employee_id: "  EVV72443  ",
+    items: [],
+  });
+
+  assert.equal(receipt.invoice.employeeId, "EVV72443");
+});
+
 test("always uses the complete authorized-dealer brand on receipts", () => {
   const receipt = buildReceiptModel({
     company_snapshot: {

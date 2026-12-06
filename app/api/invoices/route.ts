@@ -21,6 +21,8 @@ export async function POST(request:Request){
 
   const taxEnabled=!!b.taxEnabled;
   const taxRate=Math.max(0,Number(b.taxRate??0));
+  const employeeId=String(b.employeeId??"").trim();
+  if(employeeId.length>20)return NextResponse.json({error:"Employee ID must be 20 characters or fewer."},{status:400});
   const calc=calculateInvoice(b.lines,taxEnabled,taxRate);
   const requestedCashPaid=b.paymentStatus==="PAID"?Number(b.cashPaid??0):0;
   const requestedCardPaid=b.paymentStatus==="PAID"?Number(b.cardPaid??0):0;
@@ -37,11 +39,11 @@ export async function POST(request:Request){
     const invoiceNumber=await nextInvoiceNumber(company.invoice_prefix,client);
     const snapshotCompany={...company, logo_data:company.logo_data ?? null};
     const {rows}=await client.query(
-      `INSERT INTO invoices(invoice_number,invoice_date,due_date,terms,customer_snapshot,company_snapshot,address_snapshot,items,subtotal,discount,tax,tax_rate,tax_enabled,total,cash_paid,card_paid,payment_made,balance_due,payment_status,payment_method,payment_date,notes)
-       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)
+      `INSERT INTO invoices(invoice_number,invoice_date,due_date,employee_id,terms,customer_snapshot,company_snapshot,address_snapshot,items,subtotal,discount,tax,tax_rate,tax_enabled,total,cash_paid,card_paid,payment_made,balance_due,payment_status,payment_method,payment_date,notes)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)
        RETURNING *`,
       [
-        invoiceNumber,b.invoiceDate||new Date().toISOString().slice(0,10),b.dueDate||null,String(b.terms??""),
+        invoiceNumber,b.invoiceDate||new Date().toISOString().slice(0,10),b.dueDate||null,employeeId,String(b.terms??""),
         JSON.stringify(customer),JSON.stringify(snapshotCompany),JSON.stringify(address),JSON.stringify(calc.lines),
         calc.subtotal,calc.discount,calc.tax,taxRate,taxEnabled,calc.total,cashPaid,cardPaid,paymentMade,balanceDue,status,paymentMethod,paymentMade>0?(b.paymentDate||new Date().toISOString().slice(0,10)):null,String(b.notes??"")
       ]

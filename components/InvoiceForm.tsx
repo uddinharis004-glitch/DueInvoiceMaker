@@ -17,6 +17,7 @@ export default function InvoiceForm({company,addresses,customers,items,taxRates}
   const [addressId,setAddressId]=useState("");
   const [invoiceDate,setInvoiceDate]=useState(new Date().toISOString().slice(0,10));
   const [dueDate,setDueDate]=useState("");
+  const [employeeId,setEmployeeId]=useState("");
   const [terms,setTerms]=useState(company.default_terms??"");
   const [taxEnabled,setTaxEnabled]=useState(!!company.default_tax_enabled);
   const [taxRate,setTaxRate]=useState(Number(company.default_tax_rate??0));
@@ -70,7 +71,7 @@ export default function InvoiceForm({company,addresses,customers,items,taxRates}
     setBusy(true);setError("");
     try {
       const res=await fetch("/api/invoices",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
-        invoiceDate,dueDate,terms,taxEnabled,taxRate,paymentStatus,cashPaid,cardPaid,paymentDate,notes,
+        invoiceDate,dueDate,employeeId,terms,taxEnabled,taxRate,paymentStatus,cashPaid,cardPaid,paymentDate,notes,
         customerId,addressId,lines
       })});
       if(!res.ok){const data=await res.json().catch(()=>({}));setError(data.error??"Could not save invoice.");return;}
@@ -125,6 +126,7 @@ export default function InvoiceForm({company,addresses,customers,items,taxRates}
             </div>
             <label>Invoice date<input className="input" type="date" value={invoiceDate} onChange={e=>setInvoiceDate(e.target.value)}/></label>
             <label>Due date<input className="input" type="date" value={dueDate} onChange={e=>setDueDate(e.target.value)}/></label>
+            <label>Employee ID<input className="input" value={employeeId} maxLength={20} onChange={e=>setEmployeeId(e.target.value)} placeholder="EVV72443" /></label>
             <label className="full">Terms<textarea className="textarea" value={terms} onChange={e=>setTerms(e.target.value)}/></label>
           </div>
         </div>
@@ -172,7 +174,7 @@ export default function InvoiceForm({company,addresses,customers,items,taxRates}
       <details className="invoice-preview-toggle" open>
         <summary>Show invoice preview</summary>
         <div className="preview-wrap">
-          <InvoicePreview company={company} address={address} customer={customer} invoiceNumber="PREVIEW" invoiceDate={invoiceDate} dueDate={dueDate} terms={terms} lines={calc.lines} subtotal={calc.subtotal} discount={calc.discount} tax={calc.tax} total={calc.total} cashPaid={cashPaid} cardPaid={cardPaid} paymentMade={paymentMade} balanceDue={Math.max(0,calc.total-paymentMade)} taxEnabled={taxEnabled} />
+          <InvoicePreview company={company} address={address} customer={customer} invoiceNumber="PREVIEW" invoiceDate={invoiceDate} dueDate={dueDate} employeeId={employeeId} terms={terms} lines={calc.lines} subtotal={calc.subtotal} discount={calc.discount} tax={calc.tax} total={calc.total} cashPaid={cashPaid} cardPaid={cardPaid} paymentMade={paymentMade} balanceDue={Math.max(0,calc.total-paymentMade)} taxEnabled={taxEnabled} />
         </div>
       </details>
     </div>

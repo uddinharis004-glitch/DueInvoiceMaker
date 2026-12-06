@@ -67,6 +67,7 @@ export function buildReceiptModel(invoice: ReceiptInvoice) {
     invoice: {
       number: text(invoice.invoice_number),
       date: receiptDate(invoice.invoice_date),
+      employeeId: text(invoice.employee_id),
     },
     customer: {
       name: text(customer.name),

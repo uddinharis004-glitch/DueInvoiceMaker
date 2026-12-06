@@ -57,6 +57,7 @@ export type InvoiceRecord = {
   invoice_number: string;
   invoice_date: string;
   due_date: string | null;
+  employee_id: string;
   terms: string;
   customer_snapshot: Customer;
   company_snapshot: Company;

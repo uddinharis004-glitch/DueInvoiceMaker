@@ -132,6 +132,8 @@ label { display: grid; gap: 7px; font-size: .8125rem; font-weight: 600; }
 .full { grid-column: 1 / -1; }
 .table-wrap { overflow-x: auto; }
 .table-wrap > table { width: 100%; }
+.company-records { max-height: 22rem; overflow: auto; overscroll-behavior: contain; }
+.company-records thead { position: sticky; top: 0; z-index: 1; background: var(--color-base-100); }
 .actions { display: flex; gap: 7px; flex-wrap: wrap; }
 
 .table :where(th) {
@@ -170,7 +172,7 @@ label { display: grid; gap: 7px; font-size: .8125rem; font-weight: 600; }
 }
 .receipt-header { display: grid; grid-template-columns: 31% 38% 31%; min-height: .95in; align-items: start; }
 .receipt-store { display: grid; gap: 3px; padding: 5px 3px; font-size: 12px; line-height: 1.15; }
-.receipt-store strong { font-size: 14px; }
+.receipt-store strong { font-size: 16px; }
 .receipt-brand { display: grid; min-height: .78in; place-items: center; padding-top: 3px; text-align: center; }
 .receipt-brand > strong { font-size: 24px; line-height: 1; }
 .receipt-logo { max-width: 2.7in; max-height: .72in; object-fit: contain; }
@@ -179,7 +181,9 @@ label { display: grid; gap: 7px; font-size: .8125rem; font-weight: 600; }
 .receipt-customer h2 { margin: 0 0 6px; font-size: 12px; }
 .receipt-meta { position: relative; min-height: .9in; }
 .receipt-number { position: absolute; left: 42%; top: 0; font-size: 22px; }
-.receipt-meta-row { display: grid; grid-template-columns: auto 90px auto 75px; justify-content: center; gap: 6px; padding-top: 43px; font-size: 11px; }
+.receipt-meta-details { display: grid; grid-template-columns: 170px 150px; justify-content: center; gap: 12px; padding-top: 43px; font-size: 11px; }
+.receipt-meta-stack { display: grid; gap: 3px; }
+.receipt-meta-stack > div, .receipt-meta-line { display: grid; grid-template-columns: 45px 1fr; gap: 6px; }
 .receipt-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 10px; }
 .receipt-table th { padding: 5px 4px; background: #8d8d8d; color: #fff; font-size: 10px; text-align: left; white-space: nowrap; }
 .receipt-table td { padding: 6px 4px; border: 0; vertical-align: top; line-height: 1.18; }
