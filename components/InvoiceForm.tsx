@@ -57,7 +57,7 @@ export default function InvoiceForm({company,addresses,customers,items,taxRates}
 
   function addItem(itemId:string){
     const item=items.find(i=>i.id===itemId); if(!item)return;
-    setLines(v=>[...v,{id:crypto.randomUUID(),name:item.name,description:item.description,qty:1,rate:Number(item.default_price),discountType:"fixed",discountValue:0,taxable:item.taxable}]);
+    setLines(v=>[...v,{id:crypto.randomUUID(),sku:item.sku,name:item.name,description:item.description,qty:1,rate:Number(item.default_price),discountType:"fixed",discountValue:0,taxable:item.taxable}]);
   }
   function update(id:string,patch:Partial<InvoiceLineInput>){setLines(v=>v.map(l=>l.id===id?{...l,...patch}:l))}
   function remove(id:string){setLines(v=>v.filter(l=>l.id!==id))}

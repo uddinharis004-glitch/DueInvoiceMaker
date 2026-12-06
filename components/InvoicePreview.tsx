@@ -1,77 +1,128 @@
-import { money, formatInvoiceDate } from "@/lib/utils";
-import { invoiceLineAmount, invoiceLineTax } from "@/lib/calculations";
+import { buildReceiptModel } from "@/lib/receipt-model";
+import { money } from "@/lib/utils";
+
+function discountMoney(value: number) {
+  return value > 0 ? `(${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })})` : "$0.00";
+}
 
 export default function InvoicePreview(props:any){
-  const {company,address,customer,invoiceNumber,invoiceDate,dueDate,terms,lines,subtotal,discount,tax,total,cashPaid=0,cardPaid=0,paymentMade,balanceDue}=props;
-  return <div className="invoice-page">
-    <div className="invoice-header">
-      <div className="invoice-company">
-        {company?.logo_data&&<img className="invoice-logo" src={company.logo_data} alt="Company logo"/>}
-        <div className="invoice-company-name">{company?.name}</div>
-        {address?.street&&<div className="invoice-company-line">{address.street}</div>}
-        {(address?.city||address?.state||address?.zip)&&<div className="invoice-company-line">{address?.city}{address?.city&&address?.state?", ":""}{address?.state} {address?.zip}</div>}
-        {(address?.phone||company?.phone)&&<div className="invoice-company-line">{address?.phone||company?.phone}</div>}
-        {company?.email&&<div className="invoice-company-line">{company.email}</div>}
-        {company?.website&&<div className="invoice-company-line">{company.website}</div>}
-      </div>
-      <div className="invoice-meta">
-        <div className="invoice-title">INVOICE</div>
-        <div className="invoice-number">{invoiceNumber}</div>
-        <div className="balance-label">Balance Due</div>
-        <div className="balance">{money(balanceDue)}</div>
-        <div className="invoice-dates">
-          <div><span>Invoice Date :</span> {formatInvoiceDate(invoiceDate)}</div>
-          <div><span>Due Date :</span> {dueDate ? formatInvoiceDate(dueDate) : formatInvoiceDate(invoiceDate)}</div>
-        </div>
-      </div>
-    </div>
+  const {
+    company,
+    address,
+    customer,
+    invoiceNumber,
+    invoiceDate,
+    terms,
+    lines,
+    subtotal,
+    discount,
+    tax,
+    total,
+    cashPaid=0,
+    cardPaid=0,
+    paymentMade,
+    balanceDue,
+  }=props;
+  const receipt=buildReceiptModel({
+    invoice_number:invoiceNumber,
+    invoice_date:invoiceDate,
+    company_snapshot:company??{},
+    address_snapshot:address??{},
+    customer_snapshot:customer??{},
+    items:lines,
+    subtotal,
+    discount,
+    tax,
+    total,
+    cash_paid:cashPaid,
+    card_paid:cardPaid,
+    payment_made:paymentMade,
+    balance_due:balanceDue,
+    terms,
+  });
 
-    <div className="bill-to">
-      <div>{customer?.name}</div>
-      {customer?.company_name&&<div className="muted">{customer.company_name}</div>}
-      {(customer?.street||customer?.city||customer?.state||customer?.zip)&&(
-        <div style={{fontWeight:400,lineHeight:1.45}}>
-          {customer.street}<br/>
-          {customer.city}{customer.city&&customer.state?", ":""}{customer.state} {customer.zip}
-          {customer.phone&&<><br/>{customer.phone}</>}
-        </div>
-      )}
-    </div>
+  return <div className="invoice-page receipt-page">
+    <h1 className="sr-only">Receipt {receipt.invoice.number}</h1>
+    <header className="receipt-header">
+      <div className="receipt-store">
+        <strong>{receipt.store.name}</strong>
+        {receipt.store.street&&<span>{receipt.store.street}</span>}
+        {receipt.store.cityLine&&<span>{receipt.store.cityLine}</span>}
+        {receipt.store.phone&&<span>{receipt.store.phone}</span>}
+      </div>
+      <div className="receipt-brand">
+        <img className="receipt-logo" src={receipt.store.logoData||"/metro-authorized-dealer.jpg"} alt="Metro Authorized Dealer"/>
+      </div>
+    </header>
 
-    <table className="invoice-table">
-      <thead><tr><th style={{width:"6%"}}>#</th><th style={{width:"35%"}}>Description</th><th className="num" style={{width:"8%"}}>Qty</th><th className="num" style={{width:"13%"}}>Rate</th><th className="num" style={{width:"13%"}}>Discount</th><th className="num" style={{width:"12%"}}>Tax</th><th className="num" style={{width:"13%"}}>Amount</th></tr></thead>
-      <tbody>
-        {lines.map((l:any,i:number)=><tr key={l.id}>
-          <td>{i+1}</td>
-          <td><div className="item-name">{l.name}</div><div className="item-desc">{l.description}</div></td>
-          <td className="num">{Number(l.qty).toFixed(2)}</td>
-          <td className="num">{money(l.rate)}</td>
-          <td className="num">{Number(l.discountAmount)>0?money(l.discountAmount):"-"}</td>
-          <td className="num">{invoiceLineTax(l)>0?money(invoiceLineTax(l)):"-"}</td>
-          <td className="num">{money(invoiceLineAmount(l))}</td>
-        </tr>)}
-      </tbody>
-      <tfoot>
-        <tr>
-          <td></td>
-          <td></td>
-          <td></td>
-          <td className="num">{money(subtotal)}</td>
-          <td className="num">{discount>0?money(discount):"-"}</td>
-          <td className="num">{tax>0?money(tax):"-"}</td>
-          <td className="num">{money(total)}</td>
-        </tr>
-      </tfoot>
+    <section className="receipt-customer-meta">
+      <div className="receipt-customer">
+        <h2>CUSTOMER INFORMATION</h2>
+        {receipt.customer.name&&<span>{receipt.customer.name}</span>}
+        {receipt.customer.companyName&&<span>{receipt.customer.companyName}</span>}
+        {receipt.customer.addressLines.map((line)=><span key={line}>{line}</span>)}
+        {receipt.customer.phone&&<span>{receipt.customer.phone}</span>}
+      </div>
+      <div className="receipt-meta">
+        <div className="receipt-number">*{receipt.invoice.number}*</div>
+        <div className="receipt-meta-row"><strong>Date:</strong><span>{receipt.invoice.date}</span><strong>Invoice:</strong><span>{receipt.invoice.number}</span></div>
+      </div>
+    </section>
+
+    <table className="receipt-table">
+      <thead><tr>
+        <th>Item Number</th>
+        <th>Item Description</th>
+        <th className="num">Qty</th>
+        <th className="num">Price</th>
+        <th className="num">Discount</th>
+        <th className="num">S. Tax</th>
+        <th className="num">PP Tax</th>
+        <th className="num">Sub-Total</th>
+      </tr></thead>
+      <tbody>{receipt.lines.map((line,index)=><tr key={`${line.itemNumber}-${index}`}>
+        <td>{line.itemNumber}</td>
+        <td><div>{line.name}</div>{line.description&&<div className="receipt-item-detail">{line.description}</div>}</td>
+        <td className="num">{line.qty}</td>
+        <td className="num">{money(line.price)}</td>
+        <td className="num">{line.discount>0?`-${money(line.discount)}`:""}</td>
+        <td className="num">{money(line.salesTax)}</td>
+        <td className="num">{money(line.purchasePriceTax)}</td>
+        <td className="num">{money(line.subTotal)}</td>
+      </tr>)}</tbody>
     </table>
 
-    <div className="totals">
-      {cashPaid>0&&<div className="total-row payment"><span>Cash Payment (-)</span><span>{money(cashPaid)}</span></div>}
-      {cardPaid>0&&<div className="total-row payment"><span>Card Payment (-)</span><span>{money(cardPaid)}</span></div>}
-      {paymentMade>0&&cashPaid<=0&&cardPaid<=0&&<div className="total-row payment"><span>Payment Made (-)</span><span>{money(paymentMade)}</span></div>}
-      <div className="total-row strong balance"><span>Balance Due</span><span>{money(balanceDue)}</span></div>
-    </div>
+    <section className="receipt-lower">
+      <div className="receipt-terms">{receipt.terms}</div>
+      <div>
+        <div className="receipt-payment-box">
+          <h2>Payment</h2>
+          <div className="receipt-summary">
+            <strong>TOTAL</strong><span>{money(receipt.summary.total)}</span>
+            <strong>TAX</strong><span>{money(receipt.summary.salesTax)}</span>
+            <strong>PP. TAX</strong><span>{money(receipt.summary.purchasePriceTax)}</span>
+            <strong>DISCOUNT</strong><span>{discountMoney(receipt.summary.discount)}</span>
+            <strong>SUBTOTAL</strong><span>{money(receipt.summary.subTotal)}</span>
+            <strong className="receipt-invoice-total">INVOICE TOTAL</strong><span className="receipt-invoice-total">{money(receipt.summary.invoiceTotal)}</span>
+            <span>Amount Paid:</span><span>{money(receipt.summary.amountPaid)}</span>
+            <strong>CHANGE:</strong><span>{money(receipt.summary.change)}</span>
+          </div>
+          <div className="receipt-payment-methods">
+            <strong>Cash:</strong><span>{money(receipt.payments.cash)}</span>
+            <strong>C.Card:</strong><span>{money(receipt.payments.card)}</span>
+            <strong>Debit:</strong><span>{money(receipt.payments.debit)}</span>
+            <strong>Check:</strong><span>{money(receipt.payments.check)}</span>
+            <strong>Finance:</strong><span>{money(receipt.payments.finance)}</span>
+            <strong>Other:</strong><span>{money(receipt.payments.other)}</span>
+          </div>
+        </div>
+        <div className="receipt-flex">
+          <img src="/metro-flex-qr.jpg" alt="Metro Flex QR code"/>
+          <div><strong>Learn more about Metro Flex.</strong>{company?.website&&<span>{company.website}</span>}</div>
+        </div>
+      </div>
+    </section>
 
-    <div className="thanks">Thanks for your business.</div>
-    <div className="terms"><h4>Terms &amp; Conditions</h4><div style={{whiteSpace:"pre-line"}}>{terms}</div></div>
+    <footer className="receipt-footer"><span>Printed receipt</span><span>Page 1 of 1</span></footer>
   </div>
 }
