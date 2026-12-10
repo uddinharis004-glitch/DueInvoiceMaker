@@ -1,6 +1,7 @@
 export type InvoiceLineInput = {
   id: string;
   sku?: string;
+  itemNumber?: string;
   name: string;
   description: string;
   qty: number;

@@ -99,6 +99,21 @@ test("includes an optional employee ID in receipt metadata", () => {
   assert.equal(receipt.invoice.employeeId, "EVV72443");
 });
 
+test("uses a manually entered item number instead of the catalog SKU", () => {
+  const receipt = buildReceiptModel({
+    items: [{
+      sku: "CATALOG-001",
+      itemNumber: "MANUAL-92443",
+      name: "Activation",
+      qty: 1,
+      rate: 50,
+      amount: 50,
+    }],
+  });
+
+  assert.equal(receipt.lines[0]?.itemNumber, "MANUAL-92443");
+});
+
 test("always uses the complete authorized-dealer brand on receipts", () => {
   const receipt = buildReceiptModel({
     company_snapshot: {

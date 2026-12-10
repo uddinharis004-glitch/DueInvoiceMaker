@@ -9,6 +9,12 @@ import PaymentEntry from "@/components/PaymentEntry";
 import CustomerSelectDialog from "@/components/CustomerSelectDialog";
 import ItemSelectDialog from "@/components/ItemSelectDialog";
 
+function createLineId(){
+  return typeof globalThis.crypto?.randomUUID === "function"
+    ? globalThis.crypto.randomUUID()
+    : `line-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
 export default function InvoiceForm({company,addresses,customers,items,taxRates}:{company:any,addresses:any[],customers:any[],items:any[],taxRates:any[]}){
   const router=useRouter();
   const [customerId,setCustomerId]=useState("");
@@ -58,7 +64,7 @@ export default function InvoiceForm({company,addresses,customers,items,taxRates}
 
   function addItem(itemId:string){
     const item=items.find(i=>i.id===itemId); if(!item)return;
-    setLines(v=>[...v,{id:crypto.randomUUID(),sku:item.sku,name:item.name,description:item.description,qty:1,rate:Number(item.default_price),discountType:"fixed",discountValue:0,taxable:item.taxable}]);
+    setLines(v=>[...v,{id:createLineId(),sku:item.sku,itemNumber:item.sku,name:item.name,description:item.description,qty:1,rate:Number(item.default_price),discountType:"fixed",discountValue:0,taxable:item.taxable}]);
   }
   function update(id:string,patch:Partial<InvoiceLineInput>){setLines(v=>v.map(l=>l.id===id?{...l,...patch}:l))}
   function remove(id:string){setLines(v=>v.filter(l=>l.id!==id))}
@@ -149,7 +155,10 @@ export default function InvoiceForm({company,addresses,customers,items,taxRates}
               <button className="btn btn-error btn-soft" type="button" onClick={()=>remove(l.id)}>Remove</button>
             </div>
             <div className="form-grid" style={{marginTop:8}}>
-              <label>Description<textarea className="textarea" value={l.description} onChange={e=>update(l.id,{description:e.target.value})}/></label>
+              <div className="grid">
+                <label>Item number<input className="input" value={l.itemNumber??l.sku??""} maxLength={50} onChange={e=>update(l.id,{itemNumber:e.target.value})} placeholder="Enter item number" /></label>
+                <label>Description<textarea className="textarea" value={l.description} onChange={e=>update(l.id,{description:e.target.value})}/></label>
+              </div>
               <div className="grid">
                 <label>Discount type<select className="select" value={l.discountType} onChange={e=>update(l.id,{discountType:e.target.value as any})}><option value="fixed">$ fixed</option><option value="percent">% percent</option></select></label>
                 <label>Taxable<select className="select" value={String(l.taxable)} onChange={e=>update(l.id,{taxable:e.target.value==="true"})}><option value="true">Yes</option><option value="false">No</option></select></label>

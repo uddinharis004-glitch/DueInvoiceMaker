@@ -77,7 +77,7 @@ export function buildReceiptModel(invoice: ReceiptInvoice) {
       addressLines: [text(customer.street), cityLine(customer)].filter(Boolean),
     },
     lines: (Array.isArray(invoice.items) ? invoice.items : []).map((line: Record<string, any>) => ({
-      itemNumber: text(line.sku ?? line.itemNumber),
+      itemNumber: text(line.itemNumber ?? line.sku),
       name: text(line.name),
       description: text(line.description),
       qty: number(line.qty),
