@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { calculateInvoice, type InvoiceLineInput } from "@/lib/calculations";
 import { paymentValuesForMode, type PaymentEntryMode } from "@/lib/payment-entry";
+import { todayDateInputValue } from "@/lib/utils";
 import InvoicePreview from "@/components/InvoicePreview";
 import PaymentEntry from "@/components/PaymentEntry";
 import CustomerSelectDialog from "@/components/CustomerSelectDialog";
@@ -15,13 +16,13 @@ function createLineId(){
     : `line-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-export default function InvoiceForm({company,addresses,customers,items,taxRates}:{company:any,addresses:any[],customers:any[],items:any[],taxRates:any[]}){
+export default function InvoiceForm({company,addresses,customers,items,taxRates,defaultDate,businessTimeZone}:{company:any,addresses:any[],customers:any[],items:any[],taxRates:any[],defaultDate:string,businessTimeZone:string}){
   const router=useRouter();
   const [customerId,setCustomerId]=useState("");
   const [customerDialogOpen,setCustomerDialogOpen]=useState(false);
   const [itemDialogOpen,setItemDialogOpen]=useState(false);
   const [addressId,setAddressId]=useState("");
-  const [invoiceDate,setInvoiceDate]=useState(new Date().toISOString().slice(0,10));
+  const [invoiceDate,setInvoiceDate]=useState(defaultDate);
   const [dueDate,setDueDate]=useState("");
   const [employeeId,setEmployeeId]=useState("");
   const [terms,setTerms]=useState(company.default_terms??"");
@@ -173,7 +174,7 @@ export default function InvoiceForm({company,addresses,customers,items,taxRates}
             <label>Tax<select className="select" value={String(taxEnabled)} onChange={e=>setTaxEnabled(e.target.value==="true")}><option value="false">No tax</option><option value="true">Tax enabled</option></select></label>
             <label>Tax rate (%)<input className="input" type="number" min="0" step="0.0001" disabled={!taxEnabled} value={taxRate} onChange={e=>setTaxRate(Number(e.target.value||0))}/></label>
             <label>ZIP tax lookup<select className="select" disabled={!taxEnabled} value="" onChange={e=>{const t=taxRates.find(x=>x.zip===e.target.value);if(t)setTaxRate(Number(t.rate));}}><option value="">Select ZIP rate...</option>{taxRates.map(t=><option key={t.id} value={t.zip}>{t.zip} — {t.rate}% {t.label}</option>)}</select></label>
-            <label>Payment status<select className="select" value={paymentStatus} onChange={e=>{const value=e.target.value as "UNPAID"|"PAID";setPaymentStatus(value);if(value==="UNPAID"){setPaymentMode("");setCashPaid(0);setCardPaid(0);setPaymentDate("");}else if(!paymentDate){setPaymentDate(new Date().toISOString().slice(0,10));}}}><option value="UNPAID">Not paid</option><option value="PAID">Paid / payment received</option></select></label>
+            <label>Payment status<select className="select" value={paymentStatus} onChange={e=>{const value=e.target.value as "UNPAID"|"PAID";setPaymentStatus(value);if(value==="UNPAID"){setPaymentMode("");setCashPaid(0);setCardPaid(0);setPaymentDate("");}else if(!paymentDate){setPaymentDate(todayDateInputValue(new Date(),businessTimeZone));}}}><option value="UNPAID">Not paid</option><option value="PAID">Paid / payment received</option></select></label>
             {paymentStatus==="PAID"&&<PaymentEntry mode={paymentMode} total={calc.total} cashPaid={cashPaid} cardPaid={cardPaid} paymentMade={paymentMade} paymentDate={paymentDate} onModeChange={choosePaymentMode} onCashChange={setCashPaid} onCardChange={setCardPaid} onDateChange={setPaymentDate}/>}
             <label className="full">Internal notes<textarea className="textarea" value={notes} onChange={e=>setNotes(e.target.value)}/></label>
           </div>

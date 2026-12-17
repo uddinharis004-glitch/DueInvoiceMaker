@@ -11,6 +11,23 @@ const invoiceDateFormatter = new Intl.DateTimeFormat("en-US", {
 
 const shortDateFormatter = new Intl.DateTimeFormat("en-US");
 
+export const DEFAULT_BUSINESS_TIME_ZONE = "America/Chicago";
+
+export function todayDateInputValue(
+  value: Date = new Date(),
+  timeZone: string = DEFAULT_BUSINESS_TIME_ZONE,
+) {
+  if (Number.isNaN(value.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(value);
+  const dateParts = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${dateParts.year}-${dateParts.month}-${dateParts.day}`;
+}
+
 export function money(value: unknown) {
   const n = Number(value ?? 0);
   return moneyFormatter.format(Number.isFinite(n) ? n : 0);

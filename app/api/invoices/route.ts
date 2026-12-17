@@ -3,6 +3,7 @@ import { requireApiAuth } from "@/lib/auth";
 import { query, transaction } from "@/lib/db";
 import { getCompany, nextInvoiceNumber } from "@/lib/invoice";
 import { calculateInvoice } from "@/lib/calculations";
+import { DEFAULT_BUSINESS_TIME_ZONE, todayDateInputValue } from "@/lib/utils";
 
 export const runtime = "nodejs";
 
@@ -34,6 +35,8 @@ export async function POST(request:Request){
   const balanceDue=Math.max(0,Math.round((calc.total-paymentMade+Number.EPSILON)*100)/100);
   const status=paymentMade>=calc.total && calc.total>0 ? "PAID" : paymentMade>0 ? "PARTIAL" : "UNPAID";
   const paymentMethod=cashPaid>0&&cardPaid>0?"Cash + Card":cashPaid>0?"Cash":cardPaid>0?"Card":"";
+  const businessTimeZone=process.env.BUSINESS_TIME_ZONE?.trim()||DEFAULT_BUSINESS_TIME_ZONE;
+  const today=todayDateInputValue(new Date(),businessTimeZone);
 
   const invoice=await transaction(async(client)=>{
     const invoiceNumber=await nextInvoiceNumber(company.invoice_prefix,client);
@@ -43,9 +46,9 @@ export async function POST(request:Request){
        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)
        RETURNING *`,
       [
-        invoiceNumber,b.invoiceDate||new Date().toISOString().slice(0,10),b.dueDate||null,employeeId,String(b.terms??""),
+        invoiceNumber,b.invoiceDate||today,b.dueDate||null,employeeId,String(b.terms??""),
         JSON.stringify(customer),JSON.stringify(snapshotCompany),JSON.stringify(address),JSON.stringify(calc.lines),
-        calc.subtotal,calc.discount,calc.tax,taxRate,taxEnabled,calc.total,cashPaid,cardPaid,paymentMade,balanceDue,status,paymentMethod,paymentMade>0?(b.paymentDate||new Date().toISOString().slice(0,10)):null,String(b.notes??"")
+        calc.subtotal,calc.discount,calc.tax,taxRate,taxEnabled,calc.total,cashPaid,cardPaid,paymentMade,balanceDue,status,paymentMethod,paymentMade>0?(b.paymentDate||today):null,String(b.notes??"")
       ]
     );
     return rows[0];
