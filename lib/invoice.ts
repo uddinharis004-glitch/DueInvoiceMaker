@@ -1,5 +1,5 @@
 import { query } from "@/lib/db";
-import type { Address, Company, Customer, Item } from "@/lib/types";
+import type { Address, Company, Customer, Item, InvoiceRecord } from "@/lib/types";
 
 export async function getCompany() {
   const { rows } = await query<Company>("SELECT * FROM company WHERE id = 1");
@@ -44,7 +44,7 @@ export async function getInvoices() {
 }
 
 export async function getInvoice(id: string) {
-  const { rows } = await query("SELECT * FROM invoices WHERE id = $1", [id]);
+  const { rows } = await query<InvoiceRecord>("SELECT * FROM invoices WHERE id = $1", [id]);
   return rows[0];
 }
 

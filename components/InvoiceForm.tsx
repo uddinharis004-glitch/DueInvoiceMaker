@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import type { InvoiceRecord } from "@/lib/types";
 import { useRouter } from "next/navigation";
 import { calculateInvoice, type InvoiceLineInput } from "@/lib/calculations";
 import { paymentValuesForMode, type PaymentEntryMode } from "@/lib/payment-entry";
@@ -16,38 +18,43 @@ function createLineId(){
     : `line-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-export default function InvoiceForm({company,addresses,customers,items,taxRates,defaultDate,businessTimeZone}:{company:any,addresses:any[],customers:any[],items:any[],taxRates:any[],defaultDate:string,businessTimeZone:string}){
+export default function InvoiceForm({invoice,company,addresses,customers,items,taxRates,defaultDate,businessTimeZone}:{invoice?:InvoiceRecord,company:any,addresses:any[],customers:any[],items:any[],taxRates:any[],defaultDate:string,businessTimeZone:string}){
   const router=useRouter();
-  const [customerId,setCustomerId]=useState("");
+  const savedCustomer=invoice?.customer_snapshot;
+  const savedAddress=invoice?.address_snapshot;
+  const hasPayment=Number(invoice?.payment_made)>0;
+  const [customerId,setCustomerId]=useState(savedCustomer?.id ?? "");
   const [customerDialogOpen,setCustomerDialogOpen]=useState(false);
   const [itemDialogOpen,setItemDialogOpen]=useState(false);
-  const [addressId,setAddressId]=useState("");
-  const [invoiceDate,setInvoiceDate]=useState(defaultDate);
-  const [dueDate,setDueDate]=useState("");
-  const [employeeId,setEmployeeId]=useState("");
-  const [terms,setTerms]=useState(company.default_terms??"");
-  const [taxEnabled,setTaxEnabled]=useState(!!company.default_tax_enabled);
-  const [taxRate,setTaxRate]=useState(Number(company.default_tax_rate??0));
-  const [paymentStatus,setPaymentStatus]=useState<"UNPAID"|"PAID">("UNPAID");
-  const [cashPaid,setCashPaid]=useState(0);
-  const [cardPaid,setCardPaid]=useState(0);
-  const [paymentMode,setPaymentMode]=useState<PaymentEntryMode>("");
-  const [paymentDate,setPaymentDate]=useState("");
-  const [notes,setNotes]=useState("");
-  const [lines,setLines]=useState<InvoiceLineInput[]>([]);
+  const [addressId,setAddressId]=useState(savedAddress?.id ?? "");
+  const [invoiceDate,setInvoiceDate]=useState(invoice?.invoice_date ?? defaultDate);
+  const [dueDate,setDueDate]=useState(invoice?.due_date ?? "");
+  const [employeeId,setEmployeeId]=useState(invoice?.employee_id ?? "");
+  const [terms,setTerms]=useState(invoice?.terms ?? company.default_terms ?? "");
+  const [taxEnabled,setTaxEnabled]=useState(invoice?.tax_enabled ?? !!company.default_tax_enabled);
+  const [taxRate,setTaxRate]=useState(Number(invoice?.tax_rate ?? company.default_tax_rate ?? 0));
+  const [paymentStatus,setPaymentStatus]=useState<"UNPAID"|"PAID">(hasPayment ? "PAID" : "UNPAID");
+  const [cashPaid,setCashPaid]=useState(Number(invoice?.cash_paid ?? 0));
+  const [cardPaid,setCardPaid]=useState(Number(invoice?.card_paid ?? 0));
+  const [paymentMode,setPaymentMode]=useState<PaymentEntryMode>(hasPayment ? "custom" : "");
+  const [paymentDate,setPaymentDate]=useState(invoice?.payment_date ?? "");
+  const [notes,setNotes]=useState(invoice?.notes ?? "");
+  const [lines,setLines]=useState<InvoiceLineInput[]>(()=>invoice?.items.map((line,index)=>({
+    ...line, id:line.id || `saved-${index}`, discountValue:line.discountValue ?? line.discountAmount ?? 0,
+  })) ?? []);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
 
-  const customer=customers.find(c=>c.id===customerId);
-  const address=addresses.find(a=>a.id===addressId);
+  const customer=customerId===savedCustomer?.id ? savedCustomer : customers.find(c=>c.id===customerId);
+  const address=addressId===savedAddress?.id ? savedAddress : addresses.find(a=>a.id===addressId);
   const calc=useMemo(()=>calculateInvoice(lines,taxEnabled,taxRate),[lines,taxEnabled,taxRate]);
   const paymentMade=paymentStatus==="PAID" ? Math.round((cashPaid+cardPaid+Number.EPSILON)*100)/100 : 0;
 
-  useEffect(() => {
-    if (!customer?.zip || !taxEnabled) return;
-    const match = taxRates.find((t:any) => String(t.zip).trim() === String(customer.zip).trim());
+  function applyZipRate(zip?:string) {
+    if (!zip) return;
+    const match = taxRates.find(t => String(t.zip).trim() === String(zip).trim());
     if (match) setTaxRate(Number(match.rate));
-  }, [customer?.zip, taxEnabled, taxRates]);
+  }
 
   useEffect(() => {
     if (paymentMode !== "cash-full" && paymentMode !== "card-full") return;
@@ -77,19 +84,22 @@ export default function InvoiceForm({company,addresses,customers,items,taxRates,
     if(paymentMade>calc.total){setError("Cash and card payments cannot be more than the invoice total.");return;}
     setBusy(true);setError("");
     try {
-      const res=await fetch("/api/invoices",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+      const endpoint=invoice ? `/api/invoices?id=${invoice.id}` : "/api/invoices";
+      const res=await fetch(endpoint,{method:invoice?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
         invoiceDate,dueDate,employeeId,terms,taxEnabled,taxRate,paymentStatus,cashPaid,cardPaid,paymentDate,notes,
-        customerId,addressId,lines
+        customerId,addressId,lines,editVersion:invoice?.updated_at
       })});
       if(!res.ok){const data=await res.json().catch(()=>({}));setError(data.error??"Could not save invoice.");return;}
       const data=await res.json();
-      try {
-        const driveRes = await fetch(`/api/invoices/${data.invoice.id}/drive`, { method: "POST" });
-        if (!driveRes.ok) console.warn("Invoice saved, but Google Drive archive failed.");
-      } catch (e) {
-        console.warn("Invoice saved, but Google Drive archive failed.", e);
+      if (!invoice) {
+        try {
+          const driveRes = await fetch(`/api/invoices/${data.invoice.id}/drive`, { method: "POST" });
+          if (!driveRes.ok) console.warn("Invoice saved, but Google Drive archive failed.");
+        } catch (e) {
+          console.warn("Invoice saved, but Google Drive archive failed.", e);
+        }
       }
-      router.push(`/invoices/view?id=${data.invoice.id}&created=1`);
+      router.push(`/invoices/view?id=${data.invoice.id}&${invoice?"updated":"created"}=1`);
       router.refresh();
     } catch {
       setError("Could not save invoice. Check your connection and try again.");
@@ -106,7 +116,9 @@ export default function InvoiceForm({company,addresses,customers,items,taxRates,
       customers={customers}
       selectedId={customerId}
       onClose={()=>setCustomerDialogOpen(false)}
-      onSelect={(id)=>{setCustomerId(id);setCustomerDialogOpen(false);setError("");}}
+      onSelect={(id)=>{
+        if (taxEnabled && id!==customerId) applyZipRate(customers.find(c=>c.id===id)?.zip);
+        setCustomerId(id);setCustomerDialogOpen(false);setError("");}}
     />
     <ItemSelectDialog
       open={itemDialogOpen}
@@ -114,7 +126,19 @@ export default function InvoiceForm({company,addresses,customers,items,taxRates,
       onClose={()=>setItemDialogOpen(false)}
       onSelect={(id)=>{addItem(id);setItemDialogOpen(false);}}
     />
-    <div className="toolbar justify-between"><div><h1 className="page-title">New invoice</h1><p className="muted">Build a Letter-size invoice from your saved records.</p></div><button type="button" className="btn btn-primary" onClick={save} disabled={busy || !customer || !address || !lines.length || !paymentReady}>{busy&&<span className="loading loading-spinner loading-sm" aria-hidden="true"/>}{busy?"Saving…":"Save invoice"}</button></div>
+    <div className="toolbar justify-between">
+      <div>
+        <h1 className="page-title">{invoice ? `Edit invoice ${invoice.invoice_number}` : "New invoice"}</h1>
+        <p className="muted">{invoice ? "Save changes to this invoice under the same number." : "Build a Letter-size invoice from your saved records."}</p>
+      </div>
+      <div className="actions">
+        {invoice && <Link className="btn" href="/invoices">Cancel</Link>}
+        <button type="button" className="btn btn-primary" onClick={save} disabled={busy || !customer || !address || !lines.length || !paymentReady}>
+          {busy&&<span className="loading loading-spinner loading-sm" aria-hidden="true"/>}
+          {busy ? "Saving…" : invoice ? "Save changes" : "Save invoice"}
+        </button>
+      </div>
+    </div>
     {error&&<div role="alert" className="alert alert-error alert-soft mb-4">{error}</div>}
     <div className="invoice-editor">
       <div className="grid">
@@ -171,7 +195,11 @@ export default function InvoiceForm({company,addresses,customers,items,taxRates,
         <div className="card">
           <h2 className="m-0 text-lg font-bold">Tax &amp; payment</h2>
           <div className="form-grid">
-            <label>Tax<select className="select" value={String(taxEnabled)} onChange={e=>setTaxEnabled(e.target.value==="true")}><option value="false">No tax</option><option value="true">Tax enabled</option></select></label>
+            <label>Tax<select className="select" value={String(taxEnabled)} onChange={e=>{
+              const enabled=e.target.value==="true";
+              setTaxEnabled(enabled);
+              if(enabled) applyZipRate(customer?.zip);
+            }}><option value="false">No tax</option><option value="true">Tax enabled</option></select></label>
             <label>Tax rate (%)<input className="input" type="number" min="0" step="0.0001" disabled={!taxEnabled} value={taxRate} onChange={e=>setTaxRate(Number(e.target.value||0))}/></label>
             <label>ZIP tax lookup<select className="select" disabled={!taxEnabled} value="" onChange={e=>{const t=taxRates.find(x=>x.zip===e.target.value);if(t)setTaxRate(Number(t.rate));}}><option value="">Select ZIP rate...</option>{taxRates.map(t=><option key={t.id} value={t.zip}>{t.zip} — {t.rate}% {t.label}</option>)}</select></label>
             <label>Payment status<select className="select" value={paymentStatus} onChange={e=>{const value=e.target.value as "UNPAID"|"PAID";setPaymentStatus(value);if(value==="UNPAID"){setPaymentMode("");setCashPaid(0);setCardPaid(0);setPaymentDate("");}else if(!paymentDate){setPaymentDate(todayDateInputValue(new Date(),businessTimeZone));}}}><option value="UNPAID">Not paid</option><option value="PAID">Paid / payment received</option></select></label>
@@ -184,7 +212,7 @@ export default function InvoiceForm({company,addresses,customers,items,taxRates,
       <details className="invoice-preview-toggle" open>
         <summary>Show invoice preview</summary>
         <div className="preview-wrap">
-          <InvoicePreview company={company} address={address} customer={customer} invoiceNumber="PREVIEW" invoiceDate={invoiceDate} dueDate={dueDate} employeeId={employeeId} terms={terms} lines={calc.lines} subtotal={calc.subtotal} discount={calc.discount} tax={calc.tax} total={calc.total} cashPaid={cashPaid} cardPaid={cardPaid} paymentMade={paymentMade} balanceDue={Math.max(0,calc.total-paymentMade)} taxEnabled={taxEnabled} />
+          <InvoicePreview company={company} address={address} customer={customer} invoiceNumber={invoice?.invoice_number ?? "PREVIEW"} invoiceDate={invoiceDate} dueDate={dueDate} employeeId={employeeId} terms={terms} lines={calc.lines} subtotal={calc.subtotal} discount={calc.discount} tax={calc.tax} total={calc.total} cashPaid={cashPaid} cardPaid={cardPaid} paymentMade={paymentMade} balanceDue={Math.max(0,calc.total-paymentMade)} taxEnabled={taxEnabled} />
         </div>
       </details>
     </div>

@@ -110,6 +110,7 @@ export default function InvoicesClient({ initial }: { initial: InvoiceRecord[] }
                   <td data-label="">
                     <div className="actions justify-end">
                       <Link className="btn btn-sm" href={`/invoices/view?id=${invoice.id}`}>View</Link>
+                      <Link className="btn btn-sm" href={`/invoices/new?edit=${invoice.id}`} aria-label={`Edit ${invoice.invoice_number}`}>Edit</Link>
                       <Link className="btn btn-sm" href={`/invoices/print?id=${invoice.id}`} target="_blank">Print</Link>
                       <a className="btn btn-sm" href={`/api/invoices/${invoice.id}/pdf`}>PDF</a>
                       <button className="btn btn-error btn-soft btn-sm" type="button" onClick={() => setPendingDelete(invoice)}>Delete</button>

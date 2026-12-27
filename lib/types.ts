@@ -53,6 +53,7 @@ export type TaxRate = {
 };
 
 export type InvoiceRecord = {
+  updated_at: Date;
   id: string;
   invoice_number: string;
   invoice_date: string;

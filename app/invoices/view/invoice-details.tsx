@@ -6,11 +6,12 @@ import InvoicePreview from "@/components/InvoicePreview";
 import Toast from "@/components/Toast";
 import { money } from "@/lib/utils";
 
-export default function InvoiceDetails({ id, created = false }: { id: string; created?: boolean }) {
+export default function InvoiceDetails({ id, created = false, updated = false }: { id: string; created?: boolean; updated?: boolean }) {
   const [invoice, setInvoice] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [driveBusy, setDriveBusy] = useState(false);
   const [notice, setNotice] = useState<{ message: string; tone: "success" | "error" } | null>(
+    updated ? { message: "Invoice updated successfully.", tone: "success" } :
     created ? { message: "Invoice created successfully.", tone: "success" } : null,
   );
 
@@ -67,6 +68,7 @@ export default function InvoiceDetails({ id, created = false }: { id: string; cr
         <div><h1 className="page-title">{invoice.invoice_number}</h1><p className="muted">{invoice.customer_snapshot?.name} · {money(invoice.total)}</p></div>
         <div className="actions">
           <Link className="btn" href="/invoices">Back</Link>
+          <Link className="btn" href={`/invoices/new?edit=${invoice.id}`}>Edit</Link>
           <Link className="btn" href={`/invoices/print?id=${invoice.id}`} target="_blank">Print</Link>
           <a className="btn btn-primary" href={`/api/invoices/${invoice.id}/pdf`}>Download PDF</a>
           <button type="button" className="btn" disabled={driveBusy} onClick={saveToDrive}>
